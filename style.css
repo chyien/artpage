@@ -815,131 +815,73 @@ p {
 
 
 .portfolio-grid {
+    --gallery-gap: 18px;
     display: grid;
-
-    grid-template-columns:
-        repeat(3, 1fr);
-
-    gap: 20px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gallery-gap);
+    align-items: start;
 }
 
+/* JavaScript measures each card so shorter columns can fill naturally. */
+.portfolio-grid.is-masonry {
+    grid-auto-rows: 1px;
+    row-gap: 0;
+}
 
 .art-card {
+    display: block;
+    width: 100%;
+    min-width: 0;
     height: auto;
-
+    align-self: start;
     border: none;
-
     padding: 0;
-
     overflow: hidden;
-
     border-radius: 15px;
-
-    background: transparent;
-
+    background: rgba(255, 255, 255, 0.28);
     cursor: pointer;
-
     text-align: left;
-
-    box-shadow:
-        0 12px 30px
-        rgba(67, 54, 108, 0.1);
-
-    transition:
-        transform 0.3s ease,
-        box-shadow 0.3s ease;
+    box-shadow: 0 8px 24px rgba(67, 54, 108, 0.10);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
-
 
 .art-card:hover {
-    transform:
-        translateY(-6px);
-
-    box-shadow:
-        0 18px 38px
-        rgba(67, 54, 108, 0.16);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(67, 54, 108, 0.16);
 }
 
-
-.art-card .placeholder-art {
-    min-height: 0;
-
-    height: auto;
-
-    margin-bottom: 0;
+.art-card:focus-visible {
+    outline: 3px solid #7659bd;
+    outline-offset: 4px;
 }
-
 
 .art-card img {
     display: block;
-
     width: 100%;
     height: auto;
-
     object-fit: contain;
 }
 
-
-/* Artwork descriptions */
-
-.art-card::after {
-    content: attr(data-description);
-
-    display: block;
-
-    padding:
-        12px
-        4px
-        4px;
-
-    color: #686177;
-
-    font-family:
-        Arial,
-        Helvetica,
-        sans-serif;
-
-    font-size: 0.75rem;
-
-    line-height: 1.5;
-}
-
-
 .art-info {
-    padding:
-        16px
-        14px
-        8px;
-}
-
-
-.art-info h3 {
-    margin-bottom: 5px;
-
-    font-family:
-        Georgia,
-        "Times New Roman",
-        serif;
-
+    display: block;
+    padding: 10px 13px 12px;
+    font-family: Georgia, "Times New Roman", serif;
     font-size: 1rem;
-
-    font-weight: normal;
-
     color: #514b68;
 }
 
+/* Keep unfinished card templates in the HTML, but don't display them. */
+.art-card[data-image=""] {
+    display: none;
+}
 
-.art-info p {
-    font-family:
-        Arial,
-        Helvetica,
-        sans-serif;
+.empty-gallery {
+    color: #746d88;
+    font-size: 0.95rem;
+}
 
-    font-size: 0.82rem;
-
-    line-height: 1.6;
-
-    color: #6d667b;
+.portfolio-grid:has(.art-card[data-image]:not([data-image=""])) + .empty-gallery {
+    display: none;
 }
 
 
@@ -1188,8 +1130,15 @@ p {
 
 .lightbox {
     position: fixed;
-
     inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    color: white;
+    overflow: auto;
 
     display: none;
 
@@ -1208,22 +1157,31 @@ p {
 }
 
 
-.lightbox.active {
+.lightbox[open] {
     display: flex;
 }
 
 
+.lightbox::backdrop {
+    background: transparent;
+}
+
 .lightbox-content {
-    max-width: 90vw;
-    max-height: 90vh;
+    min-width: 0;
+    max-width: 100%;
+    max-height: 100%;
 
     text-align: center;
 }
 
 
 .lightbox-content img {
-    max-width: 90vw;
-    max-height: 80vh;
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 76vh;
+    margin: 0 auto;
 
     object-fit: contain;
 
@@ -1234,6 +1192,17 @@ p {
         rgba(0, 0, 0, 0.35);
 }
 
+
+.lightbox-content img[hidden],
+#lightbox-status:empty {
+    display: none;
+}
+
+#lightbox-status {
+    margin: 10px 0;
+    color: white;
+    font-size: 0.9rem;
+}
 
 #lightbox-title {
     margin-top: 14px;
@@ -1475,11 +1444,6 @@ footer {
     }
 
 
-    .art-card .placeholder-art {
-        min-height: 450px;
-    }
-
-
     .about-note {
         margin-top: 70px;
     }
@@ -1522,7 +1486,6 @@ footer {
     }
 }
 
-/* addtional edits
 /* Homepage featured artwork only */
 .home-art .art-placeholder {
     width: 100%;
@@ -1546,10 +1509,4 @@ footer {
         height: 100%;
         object-fit: cover;
     }
-}
-/* portfolio art
-.art-card img {
-    display: block;
-    width: 100%;
-    height: auto;
 }
