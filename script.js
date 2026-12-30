@@ -48,133 +48,96 @@ if (menuToggle && navLinks) {
 
 
 /* =========================
+   PORTFOLIO MASONRY
+   ========================= */
+
+document.querySelectorAll(".portfolio-grid").forEach(grid => {
+    const cards = Array.from(grid.querySelectorAll('.art-card[data-image]:not([data-image=""])'));
+    if (!cards.length || !("ResizeObserver" in window)) return;
+
+    grid.classList.add("is-masonry");
+    const resizeCards = () => {
+        const gap = parseFloat(getComputedStyle(grid).getPropertyValue("--gallery-gap")) || 18;
+        cards.forEach(card => {
+            const span = Math.ceil(card.getBoundingClientRect().height + gap);
+            card.style.gridRowEnd = "span " + span;
+        });
+    };
+
+    resizeCards();
+    const observer = new ResizeObserver(resizeCards);
+    cards.forEach(card => observer.observe(card));
+});
+
+
+/* =========================
    ARTWORK LIGHTBOX
    ========================= */
 
-const lightbox =
-    document.getElementById("lightbox");
+const lightbox = document.getElementById("lightbox");
+const lightboxImage = document.getElementById("lightbox-image");
+const lightboxTitle = document.getElementById("lightbox-title");
+const lightboxStatus = document.getElementById("lightbox-status");
+const lightboxClose = document.querySelector(".lightbox-close");
 
-const lightboxImage =
-    document.getElementById("lightbox-image");
+if (lightbox && lightboxImage && lightboxTitle && lightboxStatus && lightboxClose) {
+    let lastCard = null;
+    let previousOverflow = "";
 
-const lightboxTitle =
-    document.getElementById("lightbox-title");
+    const showImage = () => {
+        if (!lightbox.open) return;
+        lightboxImage.hidden = false;
+        lightboxStatus.textContent = "";
+    };
 
-const lightboxClose =
-    document.querySelector(".lightbox-close");
+    const showImageError = () => {
+        if (!lightbox.open) return;
+        lightboxImage.hidden = true;
+        lightboxStatus.textContent = "This artwork couldn't load. Please try again.";
+    };
 
+    lightboxImage.addEventListener("load", showImage);
+    lightboxImage.addEventListener("error", showImageError);
 
-/* Open artwork */
+    document.querySelectorAll(".art-card").forEach(card => {
+        card.addEventListener("click", () => {
+            const thumbnail = card.querySelector("img");
+            const image = card.dataset.image?.trim() || thumbnail?.getAttribute("src");
+            if (!image || lightbox.open) return;
 
-document.querySelectorAll(".art-card").forEach(card => {
+            const title = card.querySelector(".art-info")?.textContent.trim()
+                || card.dataset.title || "Artwork";
 
-    card.addEventListener("click", () => {
+            lastCard = card;
+            previousOverflow = document.body.style.overflow;
+            lightboxTitle.textContent = title;
+            lightboxImage.alt = title;
+            lightboxImage.hidden = true;
+            lightboxStatus.textContent = "Loading artwork…";
 
-        const image =
-            card.getAttribute("data-image");
+            lightbox.showModal();
+            document.body.style.overflow = "hidden";
+            lightboxImage.src = image;
 
-        const title =
-            card.getAttribute("data-title");
-
-
-        /* If the artwork has an image */
-
-        if (image && image.trim() !== "") {
-
-            if (lightboxImage) {
-
-                lightboxImage.src = image;
-
-                lightboxImage.alt =
-                    title || "Artwork";
-
-            }
-
-        }
-
-
-        /* Set title */
-
-        if (lightboxTitle) {
-
-            lightboxTitle.textContent =
-                title || "";
-
-        }
-
-
-        /* Show lightbox */
-
-        if (lightbox) {
-
-            lightbox.classList.add("active");
-
-            document.body.style.overflow =
-                "hidden";
-
-        }
-
+            // A cached image may already be loaded.
+            if (lightboxImage.complete && lightboxImage.naturalWidth > 0) showImage();
+        });
     });
 
-});
-
-
-/* Close button */
-
-if (lightboxClose) {
-
-    lightboxClose.addEventListener(
-        "click",
-        closeLightbox
-    );
-
-}
-
-
-/* Click outside artwork */
-
-if (lightbox) {
+    lightboxClose.addEventListener("click", () => lightbox.close());
 
     lightbox.addEventListener("click", event => {
-
-        if (event.target === lightbox) {
-
-            closeLightbox();
-
-        }
-
+        if (event.target === lightbox) lightbox.close();
     });
 
-}
-
-
-/* Escape key */
-
-document.addEventListener("keydown", event => {
-
-    if (
-        event.key === "Escape" &&
-        lightbox &&
-        lightbox.classList.contains("active")
-    ) {
-
-        closeLightbox();
-
-    }
-
-});
-
-
-/* Close lightbox function */
-
-function closeLightbox() {
-
-    if (!lightbox) return;
-
-    lightbox.classList.remove("active");
-
-    document.body.style.overflow = "";
-
+    // The native dialog also supports Escape and keeps keyboard focus inside.
+    lightbox.addEventListener("close", () => {
+        lightboxImage.hidden = true;
+        lightboxImage.removeAttribute("src");
+        lightboxStatus.textContent = "";
+        document.body.style.overflow = previousOverflow;
+        if (lastCard) lastCard.focus({ preventScroll: true });
+    });
 }
 
 
@@ -182,20 +145,11 @@ function closeLightbox() {
    IMAGE LOADING
    ========================= */
 
-/*
-   Once real artwork images are added,
-   this makes sure broken image files
-   don't leave ugly empty image boxes.
-*/
-
-document.querySelectorAll("img").forEach(image => {
-
+// Never permanently hide the reusable lightbox image after an error.
+document.querySelectorAll("img:not(#lightbox-image)").forEach(image => {
     image.addEventListener("error", () => {
-
         image.style.display = "none";
-
     });
-
 });
 
 
